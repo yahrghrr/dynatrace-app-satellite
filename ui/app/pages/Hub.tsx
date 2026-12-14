@@ -164,33 +164,33 @@ export const Hub = () => {
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
-        <Panel title="Chassis status" right={<QueryStatus {...chassisStatus} />} accent={NEON.green}>
+        <Panel query="chassisStatus" title="Chassis status" right={<QueryStatus {...chassisStatus} />} accent={NEON.green}>
           <NeonDonut slices={chassisSlices} centerLabel="chassis events" />
         </Panel>
-        <Panel title="Alerts by device & severity" right={<QueryStatus {...alerts} />} accent={NEON.amber}>
+        <Panel query="alertsBySeverity" title="Alerts by device & severity" right={<QueryStatus {...alerts} />} accent={NEON.amber}>
           <StackedBars records={alerts.records} />
         </Panel>
-        <Panel title="Terminals offline by event level" right={<QueryStatus {...offline} />} accent={NEON.red}>
+        <Panel query="offlineByEventLevel" title="Terminals offline by event level" right={<QueryStatus {...offline} />} accent={NEON.red}>
           <NeonDonut slices={offlineSlices} centerLabel="offline" />
         </Panel>
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr)", marginTop: 14 }}>
-        <Panel title="PP blade rack" right={<QueryStatus {...blades} />} accent={NEON.cyan}>
+        <Panel query="bladeErrors" title="PP blade rack" right={<QueryStatus {...blades} />} accent={NEON.cyan}>
           <Rack records={blades.records} />
         </Panel>
-        <Panel title="Terminal event stream" accent={NEON.magenta}>
+        <Panel query="terminalEvents" title="Terminal event stream" accent={NEON.magenta}>
           <EventTicker rows={12} />
         </Panel>
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))", marginTop: 14 }}>
-        <Panel title="Chassis error logs" right={<QueryStatus {...chassisErrors} />} accent={NEON.red}>
+        <Panel query="chassisErrors" title="Chassis error logs" right={<QueryStatus {...chassisErrors} />} accent={NEON.red}>
           <DataTable data={chassisErrors.records} columns={errorColumns} sortable fullWidth variant={{ rowDensity: "condensed" }}>
             <DataTable.Pagination defaultPageSize={10} />
           </DataTable>
         </Panel>
-        <Panel title="Blade error logs" right={<QueryStatus {...blades} />} accent={NEON.amber}>
+        <Panel query="bladeErrors" title="Blade error logs" right={<QueryStatus {...blades} />} accent={NEON.amber}>
           <DataTable data={blades.records} columns={bladeColumns} sortable fullWidth variant={{ rowDensity: "condensed" }}>
             <DataTable.Pagination defaultPageSize={10} />
           </DataTable>

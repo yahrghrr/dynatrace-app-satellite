@@ -13,19 +13,21 @@ export interface SatData {
   demo: boolean;
 }
 
-const LIVE_REFRESH_MS = 60_000;
 
 /**
  * One hook for every panel: in demo mode it returns generated records shaped exactly like
  * the DQL results; in live mode it runs the bundle's DQL through `useDql`.
  */
 export function useSatData(key: QueryKey): SatData {
-  const { demoMode, timeframe, tick } = useAppState();
+  const { demoMode, timeframe, tick, range } = useAppState();
   const tf = TIMEFRAMES.find((t) => t.value === timeframe) ?? TIMEFRAMES[1];
 
+  // The query API wants absolute ISO timestamps here; DQL expressions such as
+  // "now()-24h" are rejected with INVALID_TIMEFRAME. `range` rolls forward every
+  // minute, which also drives the live refresh.
   const live = useDql(
-    { query: QUERIES[key], defaultTimeframeStart: tf.start, defaultTimeframeEnd: "now()" },
-    { enabled: !demoMode, refetchInterval: LIVE_REFRESH_MS },
+    { query: QUERIES[key], defaultTimeframeStart: range.start, defaultTimeframeEnd: range.end },
+    { enabled: !demoMode },
   );
 
   const mock = useMemo(
@@ -39,7 +41,15 @@ export function useSatData(key: QueryKey): SatData {
   return {
     records: (live.data?.records ?? []).filter((r) => r !== null),
     isLoading: live.isLoading,
-    error: live.error ? live.error.message : null,
+    error: live.error ? friendlyError(live.error.message) : null,
     demo: false,
   };
+}
+
+/** Turns the query API's verbose error into one readable line. */
+export function friendlyError(raw: string): string {
+  const missingFile = /tabular file \\?"([^"\\]+)\\?" doesn't exist/i.exec(raw);
+  if (missingFile) return `Lookup table ${missingFile[1]} does not exist in this environment`;
+  const msg = /errorMessage:\s*"([^"]+)"/.exec(raw);
+  return msg ? msg[1] : raw.split(".")[0];
 }

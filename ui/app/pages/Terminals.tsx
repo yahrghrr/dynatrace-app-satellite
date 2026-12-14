@@ -108,7 +108,7 @@ export const Terminals = () => {
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(300px, 380px)" }}>
-        <Globe terminals={terminals} metric={metric} focus="malaysia" height={560}>
+        <Globe terminals={terminals} metric={metric} focus="malaysia" height={560} query="terminalMap">
           <div className="sat-globe-overlay" style={{ bottom: 18, left: 22 }}>
             <div style={{ display: "flex", gap: 14, fontSize: 11, color: NEON.dim }}>
               {(["ok", "warn", "crit"] as const).map((h) => (
@@ -122,7 +122,7 @@ export const Terminals = () => {
           </div>
         </Globe>
 
-        <Panel title={`Worst 12 · ${def.short}`} accent={NEON.red}>
+        <Panel query="terminalMap" title={`Worst 12 · ${def.short}`} accent={NEON.red}>
           <table className="sat-table">
             <thead>
               <tr>
@@ -156,23 +156,23 @@ export const Terminals = () => {
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", marginTop: 14 }}>
-        <Panel title="Tx power (peak)" right={<QueryStatus {...kpis} />} accent={NEON.magenta}>
+        <Panel query="kpis" title="Tx power (peak)" right={<QueryStatus {...kpis} />} accent={NEON.magenta}>
           <RadialGauge value={getNum(kpis.records[0], "tx_power")} min={-40} max={0} label="Tx power" unit="dBm" color={NEON.magenta} />
         </Panel>
-        <Panel title="Closed loop power control" accent={NEON.amber}>
+        <Panel query="kpis" title="Closed loop power control" accent={NEON.amber}>
           <RadialGauge value={getNum(kpis.records[0], "power_adjustment_db")} min={0} max={8} label="CLPC adjust" unit="dB" color={NEON.amber} />
         </Panel>
         <div className="sat-grid">
-          <Kpi label="Avg uplink C/N0 (all terminals)" value={avg("cno")} unit="dB-Hz" accent={NEON.violet} />
-          <Kpi label="Avg SNR (all terminals)" value={avg("snr")} unit="dB" accent={NEON.cyan} />
+          <Kpi query="terminalMap" label="Avg uplink C/N0 (all terminals)" value={avg("cno")} unit="dB-Hz" accent={NEON.violet} />
+          <Kpi query="terminalMap" label="Avg SNR (all terminals)" value={avg("snr")} unit="dB" accent={NEON.cyan} />
         </div>
-        <Panel title={`Distribution · ${def.label}`} accent={NEON.cyan}>
+        <Panel query="terminalMap" title={`Distribution · ${def.label}`} accent={NEON.cyan}>
           <Histogram terminals={terminals} metric={metric} />
         </Panel>
       </div>
 
       <div style={{ marginTop: 14 }}>
-        <Panel title="All terminals" accent={NEON.blue}>
+        <Panel query="terminalMap" title="All terminals" right={<QueryStatus {...map} />} accent={NEON.blue}>
           <DataTable data={terminals} columns={columns} sortable fullWidth variant={{ rowDensity: "condensed" }}>
             <DataTable.Pagination defaultPageSize={15} />
           </DataTable>

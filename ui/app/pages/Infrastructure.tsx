@@ -59,23 +59,23 @@ export const Infrastructure = () => {
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)" }}>
-        <Panel title="Servers health" right={<QueryStatus {...hosts} />} accent={unhealthy ? NEON.red : NEON.green}>
+        <Panel query="serverHealth" title="Servers health" right={<QueryStatus {...hosts} />} accent={unhealthy ? NEON.red : NEON.green}>
           <HexGrid records={hosts.records} perRow={7} />
         </Panel>
-        <Panel title="Database health" accent={NEON.violet}>
+        <Panel query="serverHealth" title="Database health" accent={NEON.violet}>
           <HexGrid records={dbHosts} perRow={2} />
         </Panel>
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))", marginTop: 14 }}>
-        <Panel title="Average CPU usage · NMS servers" right={<QueryStatus {...cpu} />} accent={NEON.cyan}>
+        <Panel query="serverCpu" title="Average CPU usage · NMS servers" right={<QueryStatus {...cpu} />} accent={NEON.cyan}>
           {cpuSeries.length ? (
             <TimeseriesChart data={cpuSeries} variant="line" height={260} gapPolicy="connect" />
           ) : (
             <div className="sat-status">No data</div>
           )}
         </Panel>
-        <Panel title="Average memory usage · NMS servers" right={<QueryStatus {...mem} />} accent={NEON.magenta}>
+        <Panel query="serverMem" title="Average memory usage · NMS servers" right={<QueryStatus {...mem} />} accent={NEON.magenta}>
           {memSeries.length ? (
             <TimeseriesChart data={memSeries} variant="line" height={260} gapPolicy="connect" />
           ) : (

@@ -1,7 +1,32 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { CodeSnippet } from "@dynatrace/strato-components/content";
 import { fmt, NEON } from "../data/transform";
+import { QUERIES, type QueryKey } from "../data/queries";
 
 type CSSVars = React.CSSProperties & Record<`--${string}`, string>;
+
+/** Small "</> DQL" toggle used on every tile that is backed by a query. */
+export const DqlToggle = ({ open, onToggle }: { open: boolean; onToggle: () => void }) => (
+  <button
+    type="button"
+    className={`sat-dql-toggle ${open ? "active" : ""}`}
+    aria-pressed={open}
+    title={open ? "Hide the DQL behind this tile" : "Show the DQL behind this tile"}
+    onClick={onToggle}
+  >
+    {"</>"} DQL
+  </button>
+);
+
+export const DqlView = ({ queries }: { queries: QueryKey[] }) => (
+  <div className="sat-dql">
+    {queries.map((q) => (
+      <CodeSnippet key={q} language="dql" size="condensed" showLineNumbers lineBreaks maxHeight={320}>
+        {QUERIES[q]}
+      </CodeSnippet>
+    ))}
+  </div>
+);
 
 export const Panel = ({
   title,
@@ -9,23 +34,37 @@ export const Panel = ({
   accent,
   children,
   style,
+  query,
 }: {
   title?: React.ReactNode;
   right?: React.ReactNode;
   accent?: string;
   children: React.ReactNode;
   style?: React.CSSProperties;
-}) => (
-  <section className="sat-panel" style={{ ...(accent ? ({ "--accent": accent } as CSSVars) : {}), ...style }}>
-    {(title || right) && (
-      <div className="sat-panel-title">
-        <b>{title}</b>
-        {right}
-      </div>
-    )}
-    {children}
-  </section>
-);
+  /** Query (or queries) that feed this tile; adds a DQL toggle. */
+  query?: QueryKey | QueryKey[];
+}) => {
+  const [showDql, setShowDql] = useState(false);
+  const queries = query === undefined ? [] : Array.isArray(query) ? query : [query];
+  return (
+    <section
+      className="sat-panel"
+      style={{ ...(accent ? ({ "--accent": accent } as CSSVars) : {}), ...(showDql ? { height: "auto" } : {}), ...style }}
+    >
+      {(title || right || queries.length > 0) && (
+        <div className="sat-panel-title">
+          <b>{title}</b>
+          <span className="sat-panel-actions">
+            {right}
+            {queries.length > 0 && <DqlToggle open={showDql} onToggle={() => setShowDql((v) => !v)} />}
+          </span>
+        </div>
+      )}
+      {showDql && <DqlView queries={queries} />}
+      {children}
+    </section>
+  );
+};
 
 /** Number that eases toward its new value. */
 export function useAnimatedNumber(target: number, ms = 900): number {
@@ -60,7 +99,9 @@ export const Kpi = ({
   digits = 1,
   accent = NEON.cyan,
   spark,
+  query,
 }: {
+  query?: QueryKey;
   label: string;
   value: number;
   unit?: string;
@@ -70,7 +111,7 @@ export const Kpi = ({
 }) => {
   const v = useAnimatedNumber(value);
   return (
-    <Panel accent={accent}>
+    <Panel accent={accent} query={query}>
       <div className="sat-kpi" style={{ "--accent": accent } as CSSVars}>
         <span className="sat-kpi-label">{label}</span>
         <span className="sat-kpi-value">
@@ -352,7 +393,12 @@ export const Chips = <T extends string>({
 );
 
 export const QueryStatus = ({ isLoading, error, demo }: { isLoading: boolean; error: string | null; demo: boolean }) => {
-  if (error) return <span className="sat-error">⚠ {error}</span>;
+  if (error)
+    return (
+      <span className="sat-error" title={error}>
+        ⚠ {error}
+      </span>
+    );
   if (isLoading) return <span className="sat-status">▮ querying grail…</span>;
   return <span className="sat-status">{demo ? "◆ simulated" : "● grail"}</span>;
 };

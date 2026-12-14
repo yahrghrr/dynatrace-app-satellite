@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GlobeScene, type Focus, type HoverInfo } from "./GlobeScene";
+import type { QueryKey } from "../data/queries";
+import { DqlToggle, DqlView } from "../viz/Neon";
 import { fmt, HEALTH_COLOR, healthOf, METRICS, type MetricKey, type TerminalPoint } from "../data/transform";
 
 interface GlobeProps {
@@ -8,9 +10,12 @@ interface GlobeProps {
   focus: Focus;
   height: number | string;
   children?: React.ReactNode;
+  /** Query behind the globe; adds a DQL toggle in the bottom-right corner. */
+  query?: QueryKey;
 }
 
-export const Globe = ({ terminals, metric, focus, height, children }: GlobeProps) => {
+export const Globe = ({ terminals, metric, focus, height, children, query }: GlobeProps) => {
+  const [showDql, setShowDql] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<GlobeScene | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
@@ -50,6 +55,18 @@ export const Globe = ({ terminals, metric, focus, height, children }: GlobeProps
       </div>
       {webglError && <div className="sat-globe-error">WebGL is not available in this browser.</div>}
       {children}
+      {query && (
+        <>
+          {showDql && (
+            <div className="sat-dql-overlay">
+              <DqlView queries={[query]} />
+            </div>
+          )}
+          <div className="sat-globe-overlay" style={{ bottom: 16, right: 22, zIndex: 5 }}>
+            <DqlToggle open={showDql} onToggle={() => setShowDql((v) => !v)} />
+          </div>
+        </>
+      )}
       {t && hover && (
         <div className="sat-tooltip" style={{ transform: `translate(${hover.x + 16}px, ${hover.y + 16}px)` }}>
           <div className="sat-tooltip-title">

@@ -17,13 +17,15 @@ from the PoC backup bundle into a 3D experience:
 
 ## Demo mode vs live mode
 
+Every tile has a `</> DQL` toggle that shows the query behind it.
+
 The **Demo mode** switch in the header (on by default, remembered per browser) decides where
 the data comes from:
 
 | Mode | Data |
 | --- | --- |
 | Demo | Synthetic records generated in the browser (`ui/app/data/mock.ts`), refreshed every 3.5 s. ~680 terminals around Malaysian towns, with a drifting rain-fade cell that degrades the link budget of terminals underneath it. |
-| Live | The DQL from the bundle (`ui/app/data/queries.ts`) run through `useDql`, refreshed every 60 s, honouring the 2h / 24h / 7d timeframe picker. |
+| Live | The DQL from the bundle (`ui/app/data/queries.ts`) run through `useDql` with an absolute ISO timeframe from the 2h / 24h / 7d picker, rolled forward every 60 s. |
 
 The mock generators return records with the same field names as the DQL results, so every
 view has a single code path. Live mode needs the same data the original dashboard used:

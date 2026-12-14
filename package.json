@@ -1,6 +1,6 @@
 {
   "name": "satellite-ops",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "3D mission-control Dynatrace app for the NMS terminal hub PoC",
   "scripts": {
     "build": "dt-app build --optimize --enable-code-splitting",

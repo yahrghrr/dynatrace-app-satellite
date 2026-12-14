@@ -102,7 +102,7 @@ export const TERMINAL_EVENTS = `metrics
 | filter startsWith(metric.key, "custom") AND endsWith(metric.key,"count") AND isNotNull(error_severity)
 | fieldsAdd device_type = substring(metric.key, from:24, to:stringLength(metric.key)-6)
 | filter device_type == "netmodem"
-| summarize Count=count(), by: {device_type, error_severity, modem_sn, current_state, error_type, pp_id, blade_id, chassis_id, reason}
+| summarize Count=count(), by: {device_type, error_severity, modem_sn, current_state, error_type, name, pp_id, blade_id, chassis_id, reason}
 | sort Count desc
 | limit 100`;
 

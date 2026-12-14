@@ -291,6 +291,7 @@ function terminalEvents(tick: number): Rec[] {
       modem_sn: t?.sn ?? "",
       current_state: sev === "EVTAlarm" ? "ALARM" : sev === "EVTWarning" ? "WARNING" : "OK",
       error_type: ERROR_TYPES[Math.floor(r() * ERROR_TYPES.length)],
+      name: `Remote ${String(row.Transmission_ID)}`,
       pp_id: String(t?.pp ?? 1),
       blade_id: String(t?.blade ?? 1),
       chassis_id: String(t?.chassis ?? 1),

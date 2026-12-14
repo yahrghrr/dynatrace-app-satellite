@@ -55,3 +55,38 @@ npm run deploy  # builds and deploys to environmentUrl in app.config.json
 via `DT_APP_OAUTH_CLIENT_ID` / `DT_APP_OAUTH_CLIENT_SECRET`.
 
 The app id is `my.satellite.ops`; its scopes are listed in `app.config.json`.
+
+## Install on another tenant
+
+**Option A: deploy straight to it.** From a checkout of this repo:
+
+```bash
+npm ci
+npx dt-app deploy --optimize --enable-code-splitting --environment-url https://<tenant-id>.apps.dynatrace.com
+```
+
+**Option B: build a package, then upload it.**
+
+1. Build the bundle without deploying:
+
+   ```bash
+   npx dt-app deploy --dry-run --optimize --enable-code-splitting
+   ```
+
+   This writes `out/artifact.zip`. Zipping `dist/` by hand does not work, because the
+   bundle also needs the app manifest.
+2. Install the zip on the target tenant through the AppEngine Registry API, using a
+   platform token with the `app-engine:apps:install` scope:
+
+   ```bash
+   curl -X POST "https://<tenant-id>.apps.dynatrace.com/platform/app-engine/registry/v1/apps" \
+     -H "Authorization: Bearer $DT_PLATFORM_TOKEN" \
+     -H "Content-Type: application/zip" \
+     --data-binary @out/artifact.zip
+   ```
+
+   A `202 Accepted` means it is installing. It finishes within a few minutes, and you can
+   check it with `GET .../registry/v1/apps/my.satellite.ops`.
+
+For live mode on that tenant, it also needs the NMS metrics and the
+`/lookups/terminate_coordinates` lookup table that the original dashboard used.

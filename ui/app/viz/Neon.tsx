@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { CodeSnippet } from "@dynatrace/strato-components/content";
 import { fmt, NEON } from "../data/transform";
 import { QUERIES, type QueryKey } from "../data/queries";
+import { MISSING_LOOKUP_PREFIX } from "../data/useSatData";
 
 /** Small "</> DQL" toggle used on every tile that is backed by a query. */
 export const DqlToggle = ({ open, onToggle }: { open: boolean; onToggle: () => void }) => (
@@ -336,7 +337,7 @@ export const Chips = <T extends string>({
 export const QueryStatus = ({ isLoading, error }: { isLoading: boolean; error: string | null; demo?: boolean }) => {
   if (error)
     return (
-      <span className="sat-error" title={error}>
+      <span className={error.startsWith(MISSING_LOOKUP_PREFIX) ? "sat-notice" : "sat-error"} title={error}>
         ⚠ {error}
       </span>
     );

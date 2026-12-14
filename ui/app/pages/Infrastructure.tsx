@@ -4,34 +4,27 @@ import { useSatData, type Rec } from "../data/useSatData";
 import { NEON, toTimeseries, str } from "../data/transform";
 import { Panel, QueryStatus } from "../viz/Neon";
 
-const HexGrid = ({ records, perRow = 6 }: { records: Rec[]; perRow?: number }) => {
-  const rows: Rec[][] = [];
-  for (let i = 0; i < records.length; i += perRow) rows.push(records.slice(i, i + perRow));
+/** Host status list: one card per host, hosts with active problems first. */
+const HostGrid = ({ records }: { records: Rec[] }) => {
   if (!records.length) return <div className="sat-status">No hosts</div>;
+  const sorted = [...records].sort((x, y) => Number(x.health === "healthy") - Number(y.health === "healthy"));
   return (
-    <div className="sat-hex-wrap">
-      {rows.map((row, ri) => (
-        <div key={ri} className={`sat-hex-row ${ri % 2 ? "offset" : ""}`}>
-          {row.map((r) => {
-            const healthy = r.health === "healthy";
-            const color = healthy ? NEON.green : NEON.red;
-            const name = String(r.name ?? r.id);
-            return (
-              <div
-                key={str(r.id)}
-                className="sat-hex"
-                title={`${name}\n${healthy ? "healthy" : `unhealthy · ${str(r["event.id"], "")}`}`}
-                style={{
-                  background: color,
-                  animation: healthy ? undefined : "sat-throb 1.4s ease-in-out infinite",
-                }}
-              >
-                {name.replace(/^MSSCJY-SV-/, "")}
+    <div className="sat-host-grid">
+      {sorted.map((r) => {
+        const healthy = r.health === "healthy";
+        const name = str(r.name ?? r.id);
+        return (
+          <div key={str(r.id)} className={`sat-host ${healthy ? "" : "bad"}`} title={str(r.id)}>
+            <span className="dot" style={{ background: healthy ? NEON.green : NEON.red }} />
+            <div style={{ minWidth: 0 }}>
+              <div className="sat-host-name">{name}</div>
+              <div className="sat-host-state">
+                {healthy ? "Healthy" : `Active problem${r["event.id"] ? ` · ${str(r["event.id"])}` : ""}`}
               </div>
-            );
-          })}
-        </div>
-      ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -44,7 +37,11 @@ export const Infrastructure = () => {
   const cpuSeries = useMemo(() => toTimeseries(cpu.records, "CPU usage", "Server"), [cpu.records]);
   const memSeries = useMemo(() => toTimeseries(mem.records, "MEM usage", "Server"), [mem.records]);
   const unhealthy = hosts.records.filter((r) => r.health !== "healthy").length;
-  const dbHosts = hosts.records.slice(0, 2);
+  // The original tile was the same query with `limit 2`; prefer hosts that look like databases.
+  const dbHosts = useMemo(() => {
+    const db = hosts.records.filter((r) => /(^|[-_.])DB([-_.]|\d|$)/i.test(str(r.name)));
+    return db.length ? db : hosts.records.slice(0, 2);
+  }, [hosts.records]);
 
   return (
     <div className="sat-page">
@@ -57,12 +54,12 @@ export const Infrastructure = () => {
         </div>
       </div>
 
-      <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)" }}>
+      <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 3fr) minmax(0, 1fr)", alignItems: "start" }}>
         <Panel query="serverHealth" title="Servers health" right={<QueryStatus {...hosts} />} accent={unhealthy ? NEON.red : NEON.green}>
-          <HexGrid records={hosts.records} perRow={7} />
+          <HostGrid records={hosts.records} />
         </Panel>
         <Panel query="serverHealth" title="Database health" accent={NEON.violet}>
-          <HexGrid records={dbHosts} perRow={2} />
+          <HostGrid records={dbHosts} />
         </Panel>
       </div>
 

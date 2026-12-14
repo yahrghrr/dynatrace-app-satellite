@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { buildEarthCanvas } from "./earthTexture";
+import { buildEarthCanvas, buildOutlines } from "./earthTexture";
 import { HEALTH_COLOR, healthOf, type MetricKey, type TerminalPoint } from "../data/transform";
 
 export const HUB = { lat: 2.92, lon: 101.65, label: "Cyberjaya Hub" };
 export const SATELLITE = { lon: 91.5, label: "GEO 91.5°E" };
 const FOOTPRINT = { lat: 4.0, lon: 109.0 };
 const SAT_R = 1.75;
-const MAX_BEAMS = 28;
+const MAX_BEAMS = 10;
 const BEAM_SEGMENTS = 40;
 
 export type Focus = "world" | "malaysia";
@@ -32,13 +32,14 @@ const pointVertex = /* glsl */ `
   attribute float phase;
   uniform float uTime;
   uniform float uScale;
+  uniform float uPixelRatio;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
     vColor = color;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    float p = 1.0 + pulse * 0.9 * (0.5 + 0.5 * sin(uTime * 5.0 + phase));
-    gl_PointSize = size * p * uScale / -mv.z;
+    float p = 1.0 + pulse * 0.5 * (0.5 + 0.5 * sin(uTime * 3.0 + phase));
+    gl_PointSize = clamp(size * uScale / -mv.z, 3.0 * uPixelRatio, 9.0 * uPixelRatio) * p;
     // fade points on the far side of the globe
     vec3 n = normalize((modelMatrix * vec4(position, 1.0)).xyz);
     vec3 toCam = normalize(cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz);
@@ -54,9 +55,10 @@ const pointFragment = /* glsl */ `
     vec2 c = gl_PointCoord - 0.5;
     float d = length(c);
     if (d > 0.5) discard;
-    float core = smoothstep(0.22, 0.0, d);
-    float glow = smoothstep(0.5, 0.0, d) * 0.55;
-    gl_FragColor = vec4(vColor * (core + glow * 0.5), (core + glow * 0.5) * vAlpha);
+    float edge = smoothstep(0.5, 0.42, d);
+    float rim = smoothstep(0.30, 0.38, d);
+    vec3 col = mix(vColor, vColor * 0.35, rim);
+    gl_FragColor = vec4(col, edge * vAlpha);
   }
 `;
 
@@ -134,7 +136,6 @@ export class GlobeScene {
   private earth: THREE.Mesh;
   private points: THREE.Points;
   private pointMaterial: THREE.ShaderMaterial;
-  private spikes: THREE.LineSegments;
   private beams: THREE.LineSegments;
   private beamMaterial: THREE.ShaderMaterial;
   private coneMaterial: THREE.ShaderMaterial;
@@ -197,6 +198,11 @@ export class GlobeScene {
       earthMat.color.set(0xffffff);
       earthMat.needsUpdate = true;
     });
+    void buildOutlines().then((o) => {
+      if (this.disposed) return;
+      this.earthGroup.add(this.outlineLines(o.world, 1.0012, 0x8a9bb3, 0.28));
+      this.earthGroup.add(this.outlineLines(o.malaysia, 1.0018, 0xa9c8ee, 0.95));
+    });
 
     // Atmosphere
     const atmo = new THREE.Mesh(
@@ -204,7 +210,7 @@ export class GlobeScene {
       new THREE.ShaderMaterial({
         vertexShader: atmosphereVertex,
         fragmentShader: atmosphereFragment,
-        uniforms: { uColor: { value: new THREE.Color(0x4a6f9a) }, uPower: { value: 4.0 } },
+        uniforms: { uColor: { value: new THREE.Color(0x5b84b5) }, uPower: { value: 3.6 } },
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
         transparent: true,
@@ -236,19 +242,13 @@ export class GlobeScene {
     this.pointMaterial = new THREE.ShaderMaterial({
       vertexShader: pointVertex,
       fragmentShader: pointFragment,
-      uniforms: { uTime: { value: 0 }, uScale: { value: h * 0.5 } },
+      uniforms: { uTime: { value: 0 }, uScale: { value: h * 0.5 }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } },
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
     });
     this.points = new THREE.Points(new THREE.BufferGeometry(), this.pointMaterial);
     this.earthGroup.add(this.points);
 
-    this.spikes = new THREE.LineSegments(
-      new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }),
-    );
-    this.earthGroup.add(this.spikes);
 
     // Hub
     const hubPos = latLonToVec3(HUB.lat, HUB.lon, 1.003);
@@ -338,6 +338,20 @@ export class GlobeScene {
       new THREE.BufferGeometry().setFromPoints([a, b]),
       new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 }),
     );
+  }
+
+  private outlineLines(lines: number[][][], radius: number, color: number, opacity: number) {
+    const pos: number[] = [];
+    for (const line of lines) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const a = latLonToVec3(line[i][1], line[i][0], radius);
+        const b = latLonToVec3(line[i + 1][1], line[i + 1][0], radius);
+        pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }));
   }
 
   private addLabel(text: string, obj: THREE.Object3D, color: string, surface: boolean) {
@@ -475,7 +489,7 @@ export class GlobeScene {
       this.spinning = false;
       this.targetRot = { x: (FOOTPRINT.lat * Math.PI) / 180, y: this.rotationFor(FOOTPRINT.lon) };
       this.targetDist = 2.45;
-      this.targetFov = 19;
+      this.targetFov = 13;
     } else {
       this.spinning = true;
       this.targetRot = { x: 0.12, y: this.earthGroup.rotation.y };
@@ -497,25 +511,21 @@ export class GlobeScene {
     const size = new Float32Array(n);
     const pulse = new Float32Array(n);
     const phase = new Float32Array(n);
-    const spikePos: number[] = [];
-    const spikeCol: number[] = [];
     const crit: TerminalPoint[] = [];
     const c = new THREE.Color();
 
+    const rank = { ok: 0, warn: 1, crit: 2 } as const;
+    terminals = [...terminals].sort((a, b) => rank[healthOf(a, metric)] - rank[healthOf(b, metric)]);
+    this.terminals = terminals;
     terminals.forEach((t, i) => {
       const h = healthOf(t, metric);
       const p = latLonToVec3(t.lat, t.lon, 1.004);
       pos.set([p.x, p.y, p.z], i * 3);
       c.set(HEALTH_COLOR[h]);
       col.set([c.r, c.g, c.b], i * 3);
-      size[i] = h === "crit" ? 0.06 : h === "warn" ? 0.045 : 0.032;
+      size[i] = h === "crit" ? 0.05 : h === "warn" ? 0.042 : 0.034;
       pulse[i] = h === "crit" ? 0.4 : 0;
       phase[i] = (i * 2.39996) % (Math.PI * 2);
-      if (h !== "ok") {
-        const top = latLonToVec3(t.lat, t.lon, h === "crit" ? 1.07 : 1.03);
-        spikePos.push(p.x, p.y, p.z, top.x, top.y, top.z);
-        spikeCol.push(c.r * 0.2, c.g * 0.2, c.b * 0.2, c.r * 0.7, c.g * 0.7, c.b * 0.7);
-      }
       if (h === "crit") crit.push(t);
     });
 
@@ -527,10 +537,6 @@ export class GlobeScene {
     g.setAttribute("phase", new THREE.BufferAttribute(phase, 1));
     g.computeBoundingSphere();
 
-    const sg = this.spikes.geometry;
-    sg.setAttribute("position", new THREE.Float32BufferAttribute(spikePos, 3));
-    sg.setAttribute("color", new THREE.Float32BufferAttribute(spikeCol, 3));
-    sg.computeBoundingSphere();
 
     this.buildBeams(crit);
   }
@@ -543,10 +549,10 @@ export class GlobeScene {
     const step = Math.max(1, Math.floor(crit.length / MAX_BEAMS));
     for (let i = 0; i < crit.length && targets.length < MAX_BEAMS + 1; i += step) {
       const t = crit[i];
-      targets.push({ p: latLonToVec3(t.lat, t.lon, 1.07), color: new THREE.Color(HEALTH_COLOR.crit) });
+      targets.push({ p: latLonToVec3(t.lat, t.lon, 1.004), color: new THREE.Color(HEALTH_COLOR.crit) });
     }
     // a few healthy links so the footprint looks busy even when all is well
-    const healthy = this.terminals.filter((_, i) => i % 97 === 0).slice(0, 6);
+    const healthy = this.terminals.filter((_, i) => i % 131 === 0).slice(0, 3);
     for (const t of healthy) targets.push({ p: latLonToVec3(t.lat, t.lon, 1.004), color: new THREE.Color(0x7d9cc4) });
 
     const pos: number[] = [];

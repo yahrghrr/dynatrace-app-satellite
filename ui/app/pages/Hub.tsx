@@ -14,45 +14,100 @@ const STATE_COLOR: Record<string, string> = {
 const LEVEL_COLOR: Record<string, string> = { WARN: NEON.amber, INFO: NEON.cyan, ERROR: NEON.red };
 const SEV_COLOR: Record<string, string> = { EVTWarning: NEON.amber, EVTAlarm: NEON.red };
 
-/** Blade LEDs grouped by PP — the notebook's blade error-log query as a rack view. */
-const Rack = ({ records }: { records: Rec[] }) => {
-  const byPp = useMemo(() => {
-    const m = new Map<string, Map<string, string>>();
-    const rank: Record<string, number> = { ALARM: 3, WARNING: 2, UNKNOWN: 1, OK: 0 };
+interface BladeState {
+  blade: string;
+  pp: string;
+  state: string;
+  reason: string;
+  count: number;
+}
+
+const STATE_LABEL: Record<string, string> = { OK: "OK", WARNING: "Warning", ALARM: "Alarm", UNKNOWN: "Unknown" };
+const STATE_RANK: Record<string, number> = { ALARM: 3, WARNING: 2, UNKNOWN: 1, OK: 0 };
+
+/**
+ * PP blade health (the notebook's blade error-log query): one cell per blade, grouped by
+ * PP, coloured by its worst current state, with a summary and the blades that need attention.
+ */
+const BladeHealth = ({ records }: { records: Rec[] }) => {
+  const { byPp, counts, attention } = useMemo(() => {
+    const blades = new Map<string, BladeState>();
     for (const r of records) {
-      const pp = str(r.pp_id, "?");
       const blade = str(r.blade_id, "?");
       const state = str(r.current_state, "UNKNOWN");
-      if (!m.has(pp)) m.set(pp, new Map());
-      const blades = m.get(pp)!;
       const prev = blades.get(blade);
-      if (!prev || (rank[state] ?? 0) > (rank[prev] ?? 0)) blades.set(blade, state);
+      if (!prev || (STATE_RANK[state] ?? 0) > (STATE_RANK[prev.state] ?? 0)) {
+        blades.set(blade, { blade, pp: str(r.pp_id, "?"), state, reason: str(r.reason), count: getNum(r, "Count") });
+      }
     }
-    return [...m.entries()].sort((a, b) => Number(a[0]) - Number(b[0]));
+    const pp = new Map<string, BladeState[]>();
+    const c: Record<string, number> = {};
+    for (const b of blades.values()) {
+      c[b.state] = (c[b.state] ?? 0) + 1;
+      pp.set(b.pp, [...(pp.get(b.pp) ?? []), b]);
+    }
+    const ordered = [...pp.entries()]
+      .sort((x, y) => Number(x[0]) - Number(y[0]))
+      .map(([k, v]) => [k, v.sort((x, y) => Number(x.blade) - Number(y.blade))] as const);
+    const att = [...blades.values()]
+      .filter((b) => b.state !== "OK")
+      .sort((x, y) => (STATE_RANK[y.state] ?? 0) - (STATE_RANK[x.state] ?? 0) || y.count - x.count);
+    return { byPp: ordered, counts: c, attention: att };
   }, [records]);
 
   if (!byPp.length) return <div className="sat-status">No blade data</div>;
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
-    <div className="sat-rack">
-      {byPp.map(([pp, blades]) => (
-        <div key={pp} className="sat-rack-row">
-          <span>PP-{pp.padStart(2, "0")}</span>
-          <div className="sat-rack-slots">
-            {[...blades.entries()]
-              .sort((a, b) => Number(a[0]) - Number(b[0]))
-              .map(([blade, state]) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="sat-blade-summary">
+        <span>
+          <b>{total}</b> blades
+        </span>
+        {["OK", "WARNING", "ALARM"].map((st) => (
+          <span key={st}>
+            <span className="dot" style={{ background: STATE_COLOR[st] }} /> {counts[st] ?? 0} {STATE_LABEL[st]}
+          </span>
+        ))}
+      </div>
+      <div className="sat-blade-grid">
+        {byPp.map(([pp, blades]) => (
+          <React.Fragment key={pp}>
+            <span className="sat-blade-pp">PP {pp}</span>
+            <div className="sat-blade-row">
+              {blades.map((b) => (
                 <div
-                  key={blade}
-                  className={`sat-led ${state === "ALARM" ? "blink" : ""}`}
-                  title={`Blade ${blade}: ${state}`}
-                  style={{ "--led": STATE_COLOR[state] ?? NEON.violet } as React.CSSProperties}
+                  key={b.blade}
+                  className={`sat-blade ${b.state.toLowerCase()}`}
+                  title={`Blade ${b.blade} (PP ${b.pp}): ${STATE_LABEL[b.state] ?? b.state}${b.reason ? `\n${b.reason}` : ""}`}
                 >
-                  <span style={{ position: "absolute", left: 4, top: 3, fontSize: 9, color: NEON.dim }}>{blade}</span>
+                  {b.blade}
                 </div>
               ))}
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+      {attention.length > 0 && (
+        <div>
+          <div className="sat-status" style={{ marginBottom: 6 }}>
+            Needs attention
           </div>
+          <table className="sat-table">
+            <tbody>
+              {attention.slice(0, 5).map((b) => (
+                <tr key={b.blade}>
+                  <td style={{ width: 90 }}>
+                    <span className="dot" style={{ background: STATE_COLOR[b.state], marginRight: 8 }} />
+                    Blade {b.blade}
+                  </td>
+                  <td style={{ color: "var(--sat-dim)", whiteSpace: "normal" }}>{b.reason || STATE_LABEL[b.state]}</td>
+                  <td style={{ textAlign: "right", color: "var(--sat-dim)" }}>×{b.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
+      )}
     </div>
   );
 };
@@ -176,8 +231,8 @@ export const Hub = () => {
       </div>
 
       <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr)", marginTop: 12, alignItems: "start" }}>
-        <Panel query="bladeErrors" title="PP blade rack" right={<QueryStatus {...blades} />} accent={NEON.cyan}>
-          <Rack records={blades.records} />
+        <Panel query="bladeErrors" title="PP blade health" right={<QueryStatus {...blades} />} accent={NEON.cyan}>
+          <BladeHealth records={blades.records} />
         </Panel>
         <Panel query="terminalEvents" title="Terminal event stream" accent={NEON.magenta}>
           <EventTicker rows={8} />

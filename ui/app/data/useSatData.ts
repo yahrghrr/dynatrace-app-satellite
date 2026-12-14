@@ -46,10 +46,12 @@ export function useSatData(key: QueryKey): SatData {
   };
 }
 
+export const MISSING_LOOKUP_PREFIX = "Lookup table ";
+
 /** Turns the query API's verbose error into one readable line. */
 export function friendlyError(raw: string): string {
   const missingFile = /tabular file \\?"([^"\\]+)\\?" doesn't exist/i.exec(raw);
-  if (missingFile) return `Lookup table ${missingFile[1]} does not exist in this environment`;
+  if (missingFile) return `${MISSING_LOOKUP_PREFIX}${missingFile[1]} is not in this environment yet. Upload it to plot terminals.`;
   const msg = /errorMessage:\s*"([^"]+)"/.exec(raw);
   return msg ? msg[1] : raw.split(".")[0];
 }

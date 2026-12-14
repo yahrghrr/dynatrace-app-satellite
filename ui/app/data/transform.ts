@@ -94,21 +94,22 @@ export function healthOf(t: TerminalPoint, m: MetricKey): Health {
 }
 
 export const HEALTH_COLOR: Record<Health, string> = {
-  ok: "#2bf5b0",
-  warn: "#ffc83d",
-  crit: "#ff3d6e",
+  ok: "#3fb68b",
+  warn: "#d9a53c",
+  crit: "#e5534b",
 };
 
+/** Muted chart palette (name kept for history; values are deliberately calm). */
 export const NEON = {
-  cyan: "#2fd8ff",
-  blue: "#4d7cff",
-  violet: "#a66bff",
-  magenta: "#ff4fd8",
-  green: "#2bf5b0",
-  amber: "#ffc83d",
-  red: "#ff3d6e",
-  text: "#d8ecff",
-  dim: "#7f98b8",
+  cyan: "#6a9fd8",
+  blue: "#5c7fb8",
+  violet: "#8d86c9",
+  magenta: "#b483a8",
+  green: "#3fb68b",
+  amber: "#d9a53c",
+  red: "#e5534b",
+  text: "#e3e8ef",
+  dim: "#8b95a5",
 };
 
 export function getNum(r: Rec | undefined, k: string): number {

@@ -46,13 +46,6 @@ export const Globe = ({ terminals, metric, focus, height, children, query }: Glo
   return (
     <div className="sat-globe" style={{ height }}>
       <div ref={ref} style={{ position: "absolute", inset: 0 }} />
-      <div className="sat-globe-hud" aria-hidden>
-        <span className="corner tl" />
-        <span className="corner tr" />
-        <span className="corner bl" />
-        <span className="corner br" />
-        <div className="scanline" />
-      </div>
       {webglError && <div className="sat-globe-error">WebGL is not available in this browser.</div>}
       {children}
       {query && (

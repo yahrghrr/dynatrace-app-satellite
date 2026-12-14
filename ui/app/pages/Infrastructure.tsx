@@ -22,8 +22,7 @@ const HexGrid = ({ records, perRow = 6 }: { records: Rec[]; perRow?: number }) =
                 className="sat-hex"
                 title={`${name}\n${healthy ? "healthy" : `unhealthy · ${str(r["event.id"], "")}`}`}
                 style={{
-                  background: `radial-gradient(circle at 50% 35%, ${color}, ${color}55 70%)`,
-                  filter: `drop-shadow(0 0 8px ${color})`,
+                  background: color,
                   animation: healthy ? undefined : "sat-throb 1.4s ease-in-out infinite",
                 }}
               >

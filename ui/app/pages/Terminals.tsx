@@ -41,8 +41,8 @@ const Histogram = ({ terminals, metric }: { terminals: TerminalPoint[]; metric: 
                 flex: 1,
                 height: `${(b / peak) * 100}%`,
                 minHeight: b ? 2 : 0,
-                background: `linear-gradient(180deg, ${color}, ${color}33)`,
-                boxShadow: `0 0 10px ${color}66`,
+                background: color,
+                opacity: 0.85,
                 borderRadius: "3px 3px 0 0",
                 transition: "height 0.8s cubic-bezier(.2,.8,.2,1)",
               }}
@@ -101,7 +101,7 @@ export const Terminals = () => {
     <div className="sat-page">
       <div className="sat-title-row">
         <div>
-          <h1 className="sat-title">Terminals Health Across Malaysia</h1>
+          <h1 className="sat-title">Terminal health across Malaysia</h1>
           <div className="sat-subtitle">{def.label} · {terminals.length} terminals</div>
         </div>
         <Chips options={METRIC_OPTIONS} value={metric} onChange={setMetric} />
@@ -143,7 +143,7 @@ export const Terminals = () => {
                     </td>
                     <td>
                       <div className="sat-bar-track">
-                        <div className="sat-bar-fill" style={{ width: `${Math.max(3, frac * 100)}%`, background: color, boxShadow: `0 0 8px ${color}` }} />
+                        <div className="sat-bar-fill" style={{ width: `${Math.max(3, frac * 100)}%`, background: color }} />
                       </div>
                     </td>
                     <td style={{ textAlign: "right", color }}>{fmt(t[metric], 1)}</td>

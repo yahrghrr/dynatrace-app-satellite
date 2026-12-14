@@ -47,21 +47,21 @@ export async function buildEarthCanvas(width = 4096): Promise<HTMLCanvasElement>
 
   // Ocean
   const grad = ctx.createLinearGradient(0, 0, 0, height);
-  grad.addColorStop(0, "#020815");
-  grad.addColorStop(0.5, "#05172f");
-  grad.addColorStop(1, "#020815");
+  grad.addColorStop(0, "#0a0f16");
+  grad.addColorStop(0.5, "#0f1824");
+  grad.addColorStop(1, "#0a0f16");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
   // Graticule
-  ctx.strokeStyle = "rgba(60,140,255,0.10)";
+  ctx.strokeStyle = "rgba(140,160,190,0.07)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   path(geoGraticule10());
   ctx.stroke();
 
   // Faint land fill underneath dots
-  ctx.fillStyle = "rgba(20,70,120,0.35)";
+  ctx.fillStyle = "rgba(60,75,95,0.35)";
   ctx.beginPath();
   path(countries);
   ctx.fill();
@@ -79,7 +79,7 @@ export async function buildEarthCanvas(width = 4096): Promise<HTMLCanvasElement>
       const green = maskData[i + 1];
       if (green < 128) continue;
       const isMy = red < 128;
-      ctx.fillStyle = isMy ? "rgba(185,140,255,0.8)" : "rgba(70,210,255,0.85)";
+      ctx.fillStyle = isMy ? "rgba(150,185,230,0.85)" : "rgba(120,140,165,0.55)";
       ctx.beginPath();
       ctx.ellipse(x, y, r * stretch, r, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -87,7 +87,7 @@ export async function buildEarthCanvas(width = 4096): Promise<HTMLCanvasElement>
   }
 
   // Borders
-  ctx.strokeStyle = "rgba(120,220,255,0.35)";
+  ctx.strokeStyle = "rgba(150,170,195,0.22)";
   ctx.lineWidth = width / 4096;
   ctx.beginPath();
   path(borders);
@@ -95,9 +95,7 @@ export async function buildEarthCanvas(width = 4096): Promise<HTMLCanvasElement>
 
   // Malaysia outline glow
   ctx.save();
-  ctx.shadowColor = "rgba(170,110,255,0.9)";
-  ctx.shadowBlur = width / 512;
-  ctx.strokeStyle = "rgba(210,170,255,0.9)";
+  ctx.strokeStyle = "rgba(170,200,235,0.7)";
   ctx.lineWidth = width / 2400;
   ctx.beginPath();
   for (const f of malaysia) path(f);

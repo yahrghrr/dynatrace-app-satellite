@@ -56,7 +56,7 @@ const pointFragment = /* glsl */ `
     if (d > 0.5) discard;
     float core = smoothstep(0.22, 0.0, d);
     float glow = smoothstep(0.5, 0.0, d) * 0.55;
-    gl_FragColor = vec4(vColor * (core * 1.1 + glow), (core + glow) * vAlpha);
+    gl_FragColor = vec4(vColor * (core + glow * 0.5), (core + glow * 0.5) * vAlpha);
   }
 `;
 
@@ -100,8 +100,8 @@ const beamFragment = /* glsl */ `
     float head = fract(uTime * 0.45 + vPhase);
     float d = vT - head;
     float pulse = exp(-pow(d * 14.0, 2.0)) + exp(-pow((d + 1.0) * 14.0, 2.0));
-    float base = 0.18;
-    gl_FragColor = vec4(vColor * (base + pulse * 1.8), base + pulse);
+    float base = 0.1;
+    gl_FragColor = vec4(vColor * (base + pulse * 0.7), (base + pulse * 0.6) * 0.8);
   }
 `;
 
@@ -120,7 +120,7 @@ const coneFragment = /* glsl */ `
   void main() {
     float y = vUv.y; // 0 = base (ground), 1 = apex (satellite)
     float bands = 0.5 + 0.5 * sin((y * 30.0) + uTime * 4.0);
-    float a = (1.0 - y) * 0.16 + bands * 0.06 * (1.0 - y);
+    float a = (1.0 - y) * 0.07 + bands * 0.015 * (1.0 - y);
     gl_FragColor = vec4(uColor, a);
   }
 `;
@@ -204,7 +204,7 @@ export class GlobeScene {
       new THREE.ShaderMaterial({
         vertexShader: atmosphereVertex,
         fragmentShader: atmosphereFragment,
-        uniforms: { uColor: { value: new THREE.Color(0x2fa8ff) }, uPower: { value: 3.2 } },
+        uniforms: { uColor: { value: new THREE.Color(0x4a6f9a) }, uPower: { value: 4.0 } },
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
         transparent: true,
@@ -220,7 +220,7 @@ export class GlobeScene {
           varying vec3 vNormal;
           void main() {
             float i = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 4.0);
-            gl_FragColor = vec4(0.25, 0.75, 1.0, 1.0) * i * 0.9;
+            gl_FragColor = vec4(0.45, 0.6, 0.8, 1.0) * i * 0.35;
           }`,
         blending: THREE.AdditiveBlending,
         transparent: true,
@@ -246,7 +246,7 @@ export class GlobeScene {
 
     this.spikes = new THREE.LineSegments(
       new THREE.BufferGeometry(),
-      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }),
     );
     this.earthGroup.add(this.spikes);
 
@@ -255,7 +255,7 @@ export class GlobeScene {
     for (let i = 0; i < 3; i++) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.85, 1, 48),
-        new THREE.MeshBasicMaterial({ color: 0xff4fd8, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+        new THREE.MeshBasicMaterial({ color: 0xd9a53c, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
       );
       ring.position.copy(hubPos);
       ring.lookAt(hubPos.clone().multiplyScalar(2));
@@ -266,7 +266,7 @@ export class GlobeScene {
     const hubCore = new THREE.Mesh(new THREE.SphereGeometry(0.008, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     hubCore.position.copy(hubPos);
     this.earthGroup.add(hubCore);
-    const hubTower = this.lineBetween(hubPos, latLonToVec3(HUB.lat, HUB.lon, 1.06), 0xff4fd8);
+    const hubTower = this.lineBetween(hubPos, latLonToVec3(HUB.lat, HUB.lon, 1.06), 0xd9a53c);
     this.earthGroup.add(hubTower);
 
     // Satellite (geostationary: rides with the earth group)
@@ -282,7 +282,7 @@ export class GlobeScene {
     for (let i = 0; i <= 256; i++) geoPts.push(latLonToVec3(0, (i / 256) * 360 - 180, SAT_R));
     const geoRing = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(geoPts),
-      new THREE.LineDashedMaterial({ color: 0x3aa0ff, dashSize: 0.03, gapSize: 0.025, transparent: true, opacity: 0.45 }),
+      new THREE.LineDashedMaterial({ color: 0x6a7f9c, dashSize: 0.03, gapSize: 0.025, transparent: true, opacity: 0.35 }),
     );
     geoRing.computeLineDistances();
     this.earthGroup.add(geoRing);
@@ -291,7 +291,7 @@ export class GlobeScene {
     this.coneMaterial = new THREE.ShaderMaterial({
       vertexShader: coneVertex,
       fragmentShader: coneFragment,
-      uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x2fd8ff) } },
+      uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x7d9cc4) } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -317,8 +317,8 @@ export class GlobeScene {
     this.earthGroup.add(this.beams);
 
     // Labels
-    this.addLabel(HUB.label, hubTower, "#ff8ae6", true);
-    this.addLabel(SATELLITE.label, this.satellite, "#7fe3ff", false);
+    this.addLabel(HUB.label, hubTower, "#e3c48a", true);
+    this.addLabel(SATELLITE.label, this.satellite, "#c3cfdf", false);
 
     // Initial pose: show Asia
     this.earthGroup.rotation.order = "XYZ";
@@ -348,16 +348,13 @@ export class GlobeScene {
       left: "0",
       top: "0",
       pointerEvents: "none",
-      font: "600 11px/1.2 'JetBrains Mono', ui-monospace, monospace",
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
+      font: "500 11px/1.2 system-ui, sans-serif",
       color,
-      padding: "3px 7px",
-      border: `1px solid ${color}66`,
-      background: "rgba(4,14,32,0.72)",
-      borderRadius: "3px",
+      padding: "2px 6px",
+      border: "1px solid #343c49",
+      background: "rgba(21,26,33,0.9)",
+      borderRadius: "4px",
       whiteSpace: "nowrap",
-      textShadow: `0 0 8px ${color}`,
       transition: "opacity 0.3s",
     } satisfies Partial<CSSStyleDeclaration>);
     this.container.appendChild(el);
@@ -365,28 +362,27 @@ export class GlobeScene {
   }
 
   private addStars() {
-    const n = 5000;
+    const n = 2500;
     const pos = new Float32Array(n * 3);
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const v = new THREE.Vector3().randomDirection().multiplyScalar(40 + Math.random() * 60);
       pos.set([v.x, v.y, v.z], i * 3);
-      const c = new THREE.Color().setHSL(0.55 + Math.random() * 0.15, 0.6, 0.6 + Math.random() * 0.4);
+      const c = new THREE.Color().setHSL(0.6, 0.1, 0.55 + Math.random() * 0.35);
       col.set([c.r, c.g, c.b], i * 3);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     this.scene.add(
-      new THREE.Points(g, new THREE.PointsMaterial({ size: 0.18, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false })),
+      new THREE.Points(g, new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false })),
     );
   }
 
   private addOrbiters() {
     const specs = [
-      { r: 1.32, tilt: 0.9, rotY: 0.4, speed: 0.55, color: 0xa66bff },
-      { r: 1.45, tilt: -0.5, rotY: 1.6, speed: 0.38, color: 0x2bf5b0 },
-      { r: 1.25, tilt: 1.35, rotY: 2.6, speed: 0.7, color: 0x4d7cff },
+      { r: 1.32, tilt: 0.9, rotY: 0.4, speed: 0.35, color: 0x8b95a5 },
+      { r: 1.45, tilt: -0.5, rotY: 1.6, speed: 0.25, color: 0x8b95a5 },
     ];
     for (const s of specs) {
       const pivot = new THREE.Group();
@@ -398,14 +394,14 @@ export class GlobeScene {
       }
       const ring = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(ringPts),
-        new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
+        new THREE.LineBasicMaterial({ color: s.color, transparent: true, opacity: 0.12, depthWrite: false }),
       );
       pivot.add(ring);
       const sat = new THREE.Mesh(new THREE.OctahedronGeometry(0.014), new THREE.MeshBasicMaterial({ color: s.color }));
       const glow = new THREE.Sprite(
         new THREE.SpriteMaterial({ map: GlobeScene.glowTexture(), color: s.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
-      glow.scale.setScalar(0.09);
+      glow.scale.setScalar(0.04);
       sat.add(glow);
       pivot.add(sat);
       this.scene.add(pivot);
@@ -432,11 +428,11 @@ export class GlobeScene {
   private buildSatellite() {
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(0.035, 0.035, 0.05),
-      new THREE.MeshBasicMaterial({ color: 0xffd27a }),
+      new THREE.MeshBasicMaterial({ color: 0xbfae86 }),
     );
     this.satellite.add(body);
-    const panelMat = new THREE.MeshBasicMaterial({ color: 0x2a6bff, side: THREE.DoubleSide });
-    const edgeMat = new THREE.LineBasicMaterial({ color: 0x9fe8ff });
+    const panelMat = new THREE.MeshBasicMaterial({ color: 0x3d5778, side: THREE.DoubleSide });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x9fb3cc });
     for (const dir of [-1, 1]) {
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.04), panelMat);
       panel.position.x = dir * 0.105;
@@ -448,7 +444,7 @@ export class GlobeScene {
         const div = this.lineBetween(
           new THREE.Vector3(dir * (0.025 + k * 0.04), -0.02, 0),
           new THREE.Vector3(dir * (0.025 + k * 0.04), 0.02, 0),
-          0x9fe8ff,
+          0x9fb3cc,
         );
         this.satellite.add(div);
       }
@@ -461,9 +457,9 @@ export class GlobeScene {
     dish.position.z = 0.04;
     this.satellite.add(dish);
     const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: GlobeScene.glowTexture(), color: 0x7fe3ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.SpriteMaterial({ map: GlobeScene.glowTexture(), color: 0x9fb3cc, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
-    glow.scale.setScalar(0.35);
+    glow.scale.setScalar(0.14);
     this.satellite.add(glow);
   }
 
@@ -513,12 +509,12 @@ export class GlobeScene {
       c.set(HEALTH_COLOR[h]);
       col.set([c.r, c.g, c.b], i * 3);
       size[i] = h === "crit" ? 0.06 : h === "warn" ? 0.045 : 0.032;
-      pulse[i] = h === "crit" ? 1 : 0;
+      pulse[i] = h === "crit" ? 0.4 : 0;
       phase[i] = (i * 2.39996) % (Math.PI * 2);
       if (h !== "ok") {
         const top = latLonToVec3(t.lat, t.lon, h === "crit" ? 1.07 : 1.03);
         spikePos.push(p.x, p.y, p.z, top.x, top.y, top.z);
-        spikeCol.push(c.r * 0.3, c.g * 0.3, c.b * 0.3, c.r, c.g, c.b);
+        spikeCol.push(c.r * 0.2, c.g * 0.2, c.b * 0.2, c.r * 0.7, c.g * 0.7, c.b * 0.7);
       }
       if (h === "crit") crit.push(t);
     });
@@ -542,7 +538,7 @@ export class GlobeScene {
   private buildBeams(crit: TerminalPoint[]) {
     const sat = latLonToVec3(0, SATELLITE.lon, SAT_R);
     const targets: { p: THREE.Vector3; color: THREE.Color }[] = [
-      { p: latLonToVec3(HUB.lat, HUB.lon, 1.06), color: new THREE.Color(0xff4fd8) },
+      { p: latLonToVec3(HUB.lat, HUB.lon, 1.06), color: new THREE.Color(0xd9a53c) },
     ];
     const step = Math.max(1, Math.floor(crit.length / MAX_BEAMS));
     for (let i = 0; i < crit.length && targets.length < MAX_BEAMS + 1; i += step) {
@@ -551,7 +547,7 @@ export class GlobeScene {
     }
     // a few healthy links so the footprint looks busy even when all is well
     const healthy = this.terminals.filter((_, i) => i % 97 === 0).slice(0, 6);
-    for (const t of healthy) targets.push({ p: latLonToVec3(t.lat, t.lon, 1.004), color: new THREE.Color(0x2fd8ff) });
+    for (const t of healthy) targets.push({ p: latLonToVec3(t.lat, t.lon, 1.004), color: new THREE.Color(0x7d9cc4) });
 
     const pos: number[] = [];
     const tt: number[] = [];
@@ -622,7 +618,7 @@ export class GlobeScene {
     const dt = Math.min(this.timer.getDelta(), 0.1);
     const t = this.timer.getElapsed();
 
-    if (this.spinning) this.earthGroup.rotation.y += dt * 0.12;
+    if (this.spinning) this.earthGroup.rotation.y += dt * 0.06;
     if (this.targetRot) {
       const k = 1 - Math.pow(0.02, dt);
       this.earthGroup.rotation.x += (this.targetRot.x - this.earthGroup.rotation.x) * k;
@@ -660,7 +656,7 @@ export class GlobeScene {
       o.mesh.rotation.y = a * 3;
     }
     this.satellite.children.forEach((c) => {
-      if (c instanceof THREE.Sprite) c.material.opacity = 0.65 + 0.35 * Math.sin(t * 3);
+      if (c instanceof THREE.Sprite) c.material.opacity = 0.25 + 0.08 * Math.sin(t * 2);
     });
 
     this.controls.update();

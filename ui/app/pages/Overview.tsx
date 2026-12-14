@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Globe } from "../globe/Globe";
 import type { Focus } from "../globe/GlobeScene";
 import { useSatData } from "../data/useSatData";
-import { fmt, getNum, HEALTH_COLOR, healthOf, METRICS, NEON, seriesValues, toTerminals, type MetricKey, str } from "../data/transform";
+import { getNum, HEALTH_COLOR, healthOf, METRICS, NEON, seriesValues, toTerminals, type MetricKey, str } from "../data/transform";
 import { Chips, Clock, Kpi, NeonDonut, Panel, QueryStatus, TrendChart } from "../viz/Neon";
 import { EventTicker } from "../components/EventTicker";
 import { useAppState } from "../state/AppState";
@@ -72,85 +72,78 @@ export const Overview = () => {
     <div className="sat-page">
       <div className="sat-title-row">
         <div>
-          <h1 className="sat-title">NMS Terminal Hub · Mission Control</h1>
+          <h1 className="sat-title">Mission Control</h1>
           <div className="sat-subtitle">
-            {demoMode ? "Simulated constellation feed" : "Live from Grail"} · {terminals.length} terminals tracked
+            NMS terminal hub · {demoMode ? "simulated data" : "live from Grail"} · {terminals.length} terminals
           </div>
         </div>
         <Clock />
       </div>
 
-      <div className="sat-grid" style={{ gridTemplateColumns: "minmax(200px, 240px) minmax(0, 1fr) minmax(260px, 330px)" }}>
-        {/* Left: KPIs */}
-        <div className="sat-grid" style={{ alignContent: "start" }}>
-          <Kpi label="Avg SNR" query="kpis" value={getNum(k, "snr_cal")} unit="dB" accent={NEON.cyan} spark={snrValues} />
-          <Kpi label="Peak uplink C/N0" query="kpis" value={getNum(k, "up_cno")} unit="dB-Hz" accent={NEON.violet} spark={cnoValues} />
-          <Kpi label="Peak Tx power" query="kpis" value={getNum(k, "tx_power")} unit="dBm" accent={NEON.magenta} />
-          <Kpi label="Peak CLPC adjustment" query="kpis" value={getNum(k, "power_adjustment_db")} unit="dB" accent={NEON.amber} />
-          <Kpi label="Avg downstream" query="kpis" value={getNum(k, "downstream_kbps")} unit="kbps" digits={0} accent={NEON.green} spark={downValues} />
-          <Kpi label="Avg upstream" query="kpis" value={getNum(k, "upstream_kbps")} unit="kbps" digits={0} accent={NEON.blue} spark={upValues} />
-          <QueryStatus isLoading={kpis.isLoading} error={kpis.error} demo={kpis.demo} />
-        </div>
+      <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", marginBottom: 12 }}>
+        <Kpi label="Avg SNR" query="kpis" value={getNum(k, "snr_cal")} unit="dB" accent={NEON.cyan} spark={snrValues} />
+        <Kpi label="Peak uplink C/N0" query="kpis" value={getNum(k, "up_cno")} unit="dB-Hz" accent={NEON.violet} spark={cnoValues} />
+        <Kpi label="Peak Tx power" query="kpis" value={getNum(k, "tx_power")} unit="dBm" accent={NEON.magenta} />
+        <Kpi label="Peak CLPC adjustment" query="kpis" value={getNum(k, "power_adjustment_db")} unit="dB" accent={NEON.amber} />
+        <Kpi label="Avg downstream" query="kpis" value={getNum(k, "downstream_kbps")} unit="kbps" digits={0} accent={NEON.green} spark={downValues} />
+        <Kpi label="Avg upstream" query="kpis" value={getNum(k, "upstream_kbps")} unit="kbps" digits={0} accent={NEON.blue} spark={upValues} />
+      </div>
 
-        {/* Center: globe */}
-        <Globe terminals={terminals} metric={metric} focus={focus} height={640} query="terminalMap">
-          <div className="sat-globe-overlay" style={{ top: 18, left: 22 }}>
-            <div style={{ fontSize: 11, letterSpacing: "0.2em", color: NEON.dim }}>TERMINAL HEALTH · {METRICS[metric].label.toUpperCase()}</div>
-            <div style={{ display: "flex", gap: 18, marginTop: 8 }}>
+      <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(280px, 340px)", alignItems: "stretch" }}>
+        <Globe terminals={terminals} metric={metric} focus={focus} height={620} query="terminalMap">
+          <div className="sat-globe-overlay" style={{ top: 14, left: 16 }}>
+            <div className="sat-globe-stat-label">Terminal health · {METRICS[metric].label}</div>
+            <div style={{ display: "flex", gap: 20, marginTop: 6 }}>
               {(["ok", "warn", "crit"] as const).map((h) => (
                 <div key={h}>
-                  <div style={{ fontSize: 26, fontWeight: 700, color: HEALTH_COLOR[h], textShadow: `0 0 14px ${HEALTH_COLOR[h]}` }}>
+                  <div className="sat-globe-stat" style={{ color: HEALTH_COLOR[h] }}>
                     {counts[h]}
                   </div>
-                  <div style={{ fontSize: 10, color: NEON.dim, letterSpacing: "0.15em" }}>
-                    {h === "ok" ? "NOMINAL" : h === "warn" ? "DEGRADED" : "CRITICAL"}
-                  </div>
+                  <div className="sat-globe-stat-label">{h === "ok" ? "Nominal" : h === "warn" ? "Degraded" : "Critical"}</div>
                 </div>
               ))}
             </div>
           </div>
-          <div className="sat-globe-overlay" style={{ top: 18, right: 22, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-end" }}>
+          <div className="sat-globe-overlay" style={{ top: 14, right: 16, display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-end" }}>
             <Chips options={METRIC_OPTIONS} value={metric} onChange={setMetric} />
             <Chips<Focus>
               options={[
-                { value: "world", label: "🌐 Orbit" },
-                { value: "malaysia", label: "◎ Focus Malaysia" },
+                { value: "world", label: "Rotate" },
+                { value: "malaysia", label: "Focus Malaysia" },
               ]}
               value={focus}
               onChange={setFocus}
             />
           </div>
-          <div className="sat-globe-overlay" style={{ bottom: 18, left: 22, right: 22, display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <QueryStatus isLoading={map.isLoading} error={map.error} demo={map.demo} />
-            <span style={{ fontSize: 10, color: NEON.dim, letterSpacing: "0.12em", marginRight: 70 }}>DRAG TO ROTATE · SCROLL TO ZOOM · HOVER A TERMINAL</span>
+          <div className="sat-globe-overlay" style={{ bottom: 16, left: 16 }}>
+            <QueryStatus {...map} />
           </div>
         </Globe>
 
-        {/* Right: alerts + status + events */}
-        <div className="sat-grid" style={{ alignContent: "start" }}>
-          <Panel query="alertsBySeverity" title="Alerts by severity" right={<QueryStatus {...alerts} />} accent={NEON.red}>
-            <NeonDonut slices={alertSlices} centerLabel="active alerts" size={150} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+          <Panel query="alertsBySeverity" title="Alerts by severity" right={<QueryStatus {...alerts} />}>
+            <NeonDonut slices={alertSlices} centerLabel="active" size={120} />
           </Panel>
-          <Panel query="terminalStatus" title="Terminal link state" right={<QueryStatus {...status} />} accent={NEON.green}>
-            <NeonDonut slices={statusSlices} centerLabel="terminals" size={150} />
+          <Panel query="terminalStatus" title="Terminal link state" right={<QueryStatus {...status} />}>
+            <NeonDonut slices={statusSlices} centerLabel="terminals" size={120} />
           </Panel>
-          <Panel query="terminalEvents" title="Event stream" accent={NEON.magenta} style={{ minHeight: 250 }}>
+          <Panel query="terminalEvents" title="Event stream" style={{ flex: 1, overflow: "hidden" }}>
             <EventTicker rows={6} />
           </Panel>
         </div>
       </div>
 
-      <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 14 }}>
-        <Panel query="snrTrend" title="SNR p90" right={<span className="sat-status">{fmt(snrValues.at(-1) ?? NaN, 2)} dB</span>} accent={NEON.cyan}>
+      <div className="sat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", marginTop: 12 }}>
+        <Panel query="snrTrend" title="SNR p90" right={<QueryStatus {...snr} />}>
           <TrendChart values={snrValues} color={NEON.cyan} unit="dB" />
         </Panel>
-        <Panel query="cnoTrend" title="Uplink C/N0 p90" right={<span className="sat-status">{fmt(cnoValues.at(-1) ?? NaN, 1)} dB-Hz</span>} accent={NEON.violet}>
+        <Panel query="cnoTrend" title="Uplink C/N0 p90" right={<QueryStatus {...cno} />}>
           <TrendChart values={cnoValues} color={NEON.violet} unit="dB-Hz" />
         </Panel>
-        <Panel query="downstreamTrend" title="Downstream" right={<span className="sat-status">{fmt(downValues.at(-1) ?? NaN, 0)} kbps</span>} accent={NEON.green}>
+        <Panel query="downstreamTrend" title="Downstream throughput" right={<QueryStatus {...down} />}>
           <TrendChart values={downValues} color={NEON.green} unit="kbps" />
         </Panel>
-        <Panel query="upstreamTrend" title="Upstream" right={<span className="sat-status">{fmt(upValues.at(-1) ?? NaN, 0)} kbps</span>} accent={NEON.blue}>
+        <Panel query="upstreamTrend" title="Upstream throughput" right={<QueryStatus {...up} />}>
           <TrendChart values={upValues} color={NEON.blue} unit="kbps" />
         </Panel>
       </div>

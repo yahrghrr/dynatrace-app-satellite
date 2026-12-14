@@ -85,7 +85,7 @@ const StackedBars = ({ records }: { records: Rec[] }) => {
                 <div
                   key={s}
                   title={`${s}: ${v}`}
-                  style={{ width: `${(v / total) * 100}%`, background: SEV_COLOR[s] ?? NEON.violet, boxShadow: `0 0 10px ${SEV_COLOR[s] ?? NEON.violet}` }}
+                  style={{ width: `${(v / total) * 100}%`, background: SEV_COLOR[s] ?? NEON.violet }}
                 />
               ))}
             </div>
@@ -158,7 +158,7 @@ export const Hub = () => {
     <div className="sat-page">
       <div className="sat-title-row">
         <div>
-          <h1 className="sat-title">Hub · Chassis · PP Blades</h1>
+          <h1 className="sat-title">Hub, chassis and PP blades</h1>
           <div className="sat-subtitle">Alerts and errors for the teleport equipment</div>
         </div>
       </div>
@@ -175,12 +175,12 @@ export const Hub = () => {
         </Panel>
       </div>
 
-      <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr)", marginTop: 14 }}>
+      <div className="sat-grid" style={{ gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr)", marginTop: 12, alignItems: "start" }}>
         <Panel query="bladeErrors" title="PP blade rack" right={<QueryStatus {...blades} />} accent={NEON.cyan}>
           <Rack records={blades.records} />
         </Panel>
         <Panel query="terminalEvents" title="Terminal event stream" accent={NEON.magenta}>
-          <EventTicker rows={12} />
+          <EventTicker rows={8} />
         </Panel>
       </div>
 

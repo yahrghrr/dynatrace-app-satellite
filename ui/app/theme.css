@@ -1,43 +1,24 @@
 :root {
-  --sat-bg: #030a18;
-  --sat-panel: rgba(8, 24, 52, 0.62);
-  --sat-border: rgba(80, 180, 255, 0.22);
-  --sat-cyan: #2fd8ff;
-  --sat-magenta: #ff4fd8;
-  --sat-green: #2bf5b0;
-  --sat-amber: #ffc83d;
-  --sat-red: #ff3d6e;
-  --sat-text: #d8ecff;
-  --sat-dim: #7f98b8;
-  --sat-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+  --sat-bg: #0e1116;
+  --sat-panel: #151a21;
+  --sat-panel-raised: #1b212a;
+  --sat-border: #262d38;
+  --sat-border-strong: #343c49;
+  --sat-accent: #6a9fd8;
+  --sat-ok: #3fb68b;
+  --sat-warn: #d9a53c;
+  --sat-crit: #e5534b;
+  --sat-text: #e3e8ef;
+  --sat-dim: #8b95a5;
+  --sat-mono: "Roboto Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
 }
 
 .sat-page {
   position: relative;
   min-height: 100%;
-  padding: 16px 20px 28px;
+  padding: 20px 24px 32px;
   color: var(--sat-text);
-  background:
-    radial-gradient(1200px 600px at 70% -10%, rgba(47, 120, 255, 0.18), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(255, 79, 216, 0.10), transparent 60%),
-    var(--sat-bg);
-  overflow: hidden;
-}
-
-.sat-page::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(80, 160, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(80, 160, 255, 0.05) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
-  pointer-events: none;
-}
-
-.sat-page > * {
-  position: relative;
+  background: var(--sat-bg);
 }
 
 .sat-title-row {
@@ -45,70 +26,38 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
 }
 
 .sat-title {
-  font-family: var(--sat-mono);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 20px;
+  font-weight: 600;
   margin: 0;
-  background: linear-gradient(90deg, #ffffff, var(--sat-cyan) 45%, var(--sat-magenta));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 24px rgba(47, 216, 255, 0.25);
+  color: var(--sat-text);
 }
 
 .sat-subtitle {
-  font-family: var(--sat-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 13px;
   color: var(--sat-dim);
-  text-transform: uppercase;
   margin-top: 4px;
 }
 
 .sat-grid {
   display: grid;
-  gap: 14px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .sat-panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
   background: var(--sat-panel);
   border: 1px solid var(--sat-border);
-  border-radius: 10px;
-  padding: 14px 16px;
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.3) inset,
-    0 10px 40px rgba(0, 0, 0, 0.35),
-    0 0 24px rgba(47, 216, 255, 0.05) inset;
-  overflow: hidden;
+  border-radius: 8px;
+  padding: 12px 14px;
   min-width: 0;
-}
-
-.sat-panel::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 2px;
-  width: 100%;
-  background: linear-gradient(90deg, transparent, var(--accent, var(--sat-cyan)), transparent);
-  opacity: 0.7;
-  animation: sat-sweep 6s linear infinite;
-  background-size: 50% 100%;
-  background-repeat: no-repeat;
-}
-
-@keyframes sat-sweep {
-  from { background-position: -50% 0; }
-  to { background-position: 150% 0; }
 }
 
 .sat-panel-title {
@@ -116,10 +65,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-family: var(--sat-mono);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  min-height: 22px;
+  font-size: 13px;
   color: var(--sat-dim);
   margin-bottom: 10px;
 }
@@ -127,80 +74,53 @@
 .sat-panel-title b {
   color: var(--sat-text);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sat-panel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
 }
 
 .sat-kpi {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
 .sat-kpi-value {
-  font-family: var(--sat-mono);
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 600;
   line-height: 1.1;
-  color: var(--accent, var(--sat-cyan));
-  text-shadow: 0 0 18px var(--accent, var(--sat-cyan));
+  color: var(--sat-text);
   font-variant-numeric: tabular-nums;
 }
 
 .sat-kpi-value small {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--sat-dim);
-  text-shadow: none;
-  margin-left: 6px;
-}
-
-.sat-kpi-label {
-  font-size: 12px;
-  color: var(--sat-dim);
+  margin-left: 4px;
 }
 
 .sat-globe {
   position: relative;
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, rgba(20, 60, 120, 0.35), rgba(2, 8, 20, 0.9) 70%);
+  background: radial-gradient(circle at 50% 45%, #131b27, #0b0e13 75%);
   border: 1px solid var(--sat-border);
-  box-shadow: 0 0 60px rgba(47, 160, 255, 0.12) inset;
+  min-width: 0;
 }
 
 .sat-globe canvas {
   cursor: grab;
-}
-
-.sat-globe-hud {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sat-globe-hud .corner {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--sat-cyan);
-  opacity: 0.7;
-}
-.sat-globe-hud .tl { left: 10px; top: 10px; border-right: none; border-bottom: none; }
-.sat-globe-hud .tr { right: 10px; top: 10px; border-left: none; border-bottom: none; }
-.sat-globe-hud .bl { left: 10px; bottom: 10px; border-right: none; border-top: none; }
-.sat-globe-hud .br { right: 10px; bottom: 10px; border-left: none; border-top: none; }
-
-.sat-globe-hud .scanline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 120px;
-  background: linear-gradient(180deg, transparent, rgba(47, 216, 255, 0.06), transparent);
-  animation: sat-scan 7s linear infinite;
-}
-
-@keyframes sat-scan {
-  from { top: -120px; }
-  to { top: 100%; }
 }
 
 .sat-globe-error {
@@ -214,11 +134,21 @@
 .sat-globe-overlay {
   position: absolute;
   pointer-events: none;
-  font-family: var(--sat-mono);
 }
 
 .sat-globe-overlay > * {
   pointer-events: auto;
+}
+
+.sat-globe-stat {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sat-globe-stat-label {
+  font-size: 11px;
+  color: var(--sat-dim);
 }
 
 .sat-tooltip {
@@ -227,12 +157,11 @@
   top: 0;
   min-width: 200px;
   padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(47, 216, 255, 0.5);
-  background: rgba(3, 12, 30, 0.92);
-  box-shadow: 0 0 24px rgba(47, 216, 255, 0.25);
+  border-radius: 6px;
+  border: 1px solid var(--sat-border-strong);
+  background: rgba(21, 26, 33, 0.97);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
   pointer-events: none;
-  font-family: var(--sat-mono);
   font-size: 12px;
   z-index: 5;
 }
@@ -241,8 +170,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
-  color: #fff;
+  font-weight: 600;
+  color: var(--sat-text);
 }
 
 .sat-tooltip-sub {
@@ -257,10 +186,11 @@
   gap: 16px;
   padding: 2px 0;
   color: var(--sat-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .sat-tooltip-row.active {
-  color: #fff;
+  color: var(--sat-text);
 }
 
 .sat-tooltip-row small {
@@ -269,88 +199,72 @@
 
 .dot {
   display: inline-block;
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
 }
 
 .sat-chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--sat-border);
+  background: var(--sat-panel);
 }
 
 .sat-chip {
-  font-family: var(--sat-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--sat-border);
-  background: rgba(4, 16, 36, 0.75);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
   color: var(--sat-dim);
   cursor: pointer;
-  transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .sat-chip:hover {
-  color: #fff;
-  border-color: var(--sat-cyan);
+  color: var(--sat-text);
 }
 
 .sat-chip.active {
-  color: #021022;
-  background: var(--sat-cyan);
-  border-color: var(--sat-cyan);
-  box-shadow: 0 0 16px rgba(47, 216, 255, 0.6);
+  color: var(--sat-text);
+  background: var(--sat-panel-raised);
+  box-shadow: inset 0 0 0 1px var(--sat-border-strong);
 }
 
 .sat-mode-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--sat-mono);
+  gap: 6px;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  padding: 5px 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
   border-radius: 4px;
   border: 1px solid currentColor;
 }
 
 .sat-mode-badge.demo {
-  color: var(--sat-amber);
-  background: rgba(255, 200, 61, 0.08);
+  color: var(--sat-warn);
 }
 
 .sat-mode-badge.live {
-  color: var(--sat-green);
-  background: rgba(43, 245, 176, 0.08);
+  color: var(--sat-ok);
 }
 
 .sat-mode-badge .dot {
+  width: 6px;
+  height: 6px;
   background: currentColor;
-  animation: sat-blink 1.2s ease-in-out infinite;
-}
-
-@keyframes sat-throb {
-  50% { opacity: 0.6; }
-}
-
-@keyframes sat-blink {
-  50% { opacity: 0.2; }
 }
 
 .sat-ticker {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 100%;
-  overflow: hidden;
-  font-family: var(--sat-mono);
-  font-size: 11px;
+  gap: 4px;
+  font-size: 12px;
 }
 
 .sat-ticker-row {
@@ -359,10 +273,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-  border-left: 2px solid var(--row, var(--sat-cyan));
-  animation: sat-in 0.6s ease-out both;
+  border-radius: 4px;
+  background: var(--sat-panel-raised);
+  animation: sat-in 0.4s ease-out both;
 }
 
 .sat-ticker-row .msg {
@@ -374,17 +287,25 @@
 
 .sat-ticker-row .meta {
   color: var(--sat-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 @keyframes sat-in {
-  from { opacity: 0; transform: translateX(-12px); }
+  from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes sat-blink {
+  50% { opacity: 0.35; }
+}
+
+@keyframes sat-throb {
+  50% { opacity: 0.7; }
 }
 
 .sat-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--sat-mono);
   font-size: 12px;
 }
 
@@ -392,49 +313,43 @@
   text-align: left;
   font-weight: 500;
   color: var(--sat-dim);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 10px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--sat-border);
 }
 
 .sat-table td {
   padding: 6px 8px;
-  border-bottom: 1px solid rgba(80, 180, 255, 0.07);
+  border-bottom: 1px solid var(--sat-border);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .sat-table tr:hover td {
-  background: rgba(47, 216, 255, 0.05);
+  background: var(--sat-panel-raised);
 }
 
 .sat-bar-track {
   height: 6px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--sat-panel-raised);
   overflow: hidden;
 }
 
 .sat-bar-fill {
   height: 100%;
   border-radius: 3px;
-  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: width 0.6s ease;
 }
 
 .sat-status {
-  white-space: nowrap;
-  font-family: var(--sat-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sat-dim);
+  white-space: nowrap;
 }
 
 .sat-error {
-  color: var(--sat-red);
-  font-family: var(--sat-mono);
-  font-size: 11px;
-  text-transform: none;
-  letter-spacing: normal;
+  color: var(--sat-crit);
+  font-size: 12px;
   display: inline-block;
   max-width: 100%;
   white-space: nowrap;
@@ -450,11 +365,10 @@
 
 .sat-rack-row {
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 48px 1fr;
   align-items: center;
   gap: 8px;
-  font-family: var(--sat-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sat-dim);
 }
 
@@ -462,34 +376,30 @@
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 4px;
-  padding: 6px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, rgba(20, 40, 70, 0.8), rgba(6, 14, 30, 0.8));
-  border: 1px solid rgba(80, 180, 255, 0.15);
 }
 
 .sat-led {
-  height: 18px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.05);
+  height: 20px;
+  border-radius: 3px;
+  background: var(--sat-panel-raised);
+  border: 1px solid var(--sat-border);
   position: relative;
 }
 
 .sat-led::after {
   content: "";
   position: absolute;
-  right: 4px;
+  right: 6px;
   top: 50%;
-  width: 5px;
-  height: 5px;
-  margin-top: -2.5px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
   border-radius: 50%;
   background: var(--led);
-  box-shadow: 0 0 6px var(--led), 0 0 12px var(--led);
 }
 
 .sat-led.blink::after {
-  animation: sat-blink 0.7s steps(2) infinite;
+  animation: sat-blink 1s steps(2) infinite;
 }
 
 .sat-hex-wrap {
@@ -503,17 +413,12 @@
   display: grid;
   place-items: center;
   text-align: center;
-  font-family: var(--sat-mono);
   font-size: 9px;
   padding: 10px;
-  color: #021022;
-  font-weight: 700;
-  transition: transform 0.2s;
+  color: #0e1116;
+  font-weight: 600;
+  opacity: 0.85;
   cursor: default;
-}
-
-.sat-hex:hover {
-  transform: scale(1.08);
 }
 
 .sat-hex-row {
@@ -526,38 +431,28 @@
   margin-left: 39px;
 }
 
-.sat-panel-actions {
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
 .sat-dql-toggle {
   font-family: var(--sat-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  padding: 3px 7px;
+  font-size: 11px;
+  padding: 2px 6px;
   border-radius: 4px;
   border: 1px solid var(--sat-border);
-  background: rgba(4, 16, 36, 0.75);
+  background: transparent;
   color: var(--sat-dim);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s;
+  flex: none;
 }
 
 .sat-dql-toggle:hover {
-  color: #fff;
-  border-color: var(--sat-cyan);
+  color: var(--sat-text);
+  border-color: var(--sat-border-strong);
 }
 
 .sat-dql-toggle.active {
-  color: #021022;
-  background: var(--sat-cyan);
-  border-color: var(--sat-cyan);
-  box-shadow: 0 0 12px rgba(47, 216, 255, 0.5);
+  color: var(--sat-text);
+  background: var(--sat-panel-raised);
+  border-color: var(--sat-accent);
 }
 
 .sat-dql {
@@ -565,21 +460,18 @@
   flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
-  animation: sat-in 0.3s ease-out both;
-  text-transform: none;
-  letter-spacing: normal;
 }
 
 .sat-dql-overlay {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 52px;
+  bottom: 48px;
   max-height: 60%;
   overflow: auto;
   padding: 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(47, 216, 255, 0.4);
-  background: rgba(3, 12, 30, 0.94);
+  border-radius: 6px;
+  border: 1px solid var(--sat-border-strong);
+  background: rgba(21, 26, 33, 0.97);
   z-index: 4;
 }

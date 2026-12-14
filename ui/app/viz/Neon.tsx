@@ -3,8 +3,6 @@ import { CodeSnippet } from "@dynatrace/strato-components/content";
 import { fmt, NEON } from "../data/transform";
 import { QUERIES, type QueryKey } from "../data/queries";
 
-type CSSVars = React.CSSProperties & Record<`--${string}`, string>;
-
 /** Small "</> DQL" toggle used on every tile that is backed by a query. */
 export const DqlToggle = ({ open, onToggle }: { open: boolean; onToggle: () => void }) => (
   <button
@@ -47,10 +45,7 @@ export const Panel = ({
   const [showDql, setShowDql] = useState(false);
   const queries = query === undefined ? [] : Array.isArray(query) ? query : [query];
   return (
-    <section
-      className="sat-panel"
-      style={{ ...(accent ? ({ "--accent": accent } as CSSVars) : {}), ...(showDql ? { height: "auto" } : {}), ...style }}
-    >
+    <section className="sat-panel" data-accent={accent} style={{ ...(showDql ? { height: "auto" } : {}), ...style }}>
       {(title || right || queries.length > 0) && (
         <div className="sat-panel-title">
           <b>{title}</b>
@@ -111,14 +106,13 @@ export const Kpi = ({
 }) => {
   const v = useAnimatedNumber(value);
   return (
-    <Panel accent={accent} query={query}>
-      <div className="sat-kpi" style={{ "--accent": accent } as CSSVars}>
-        <span className="sat-kpi-label">{label}</span>
+    <Panel query={query} title={label}>
+      <div className="sat-kpi">
         <span className="sat-kpi-value">
           {fmt(v, digits)}
           {unit && <small>{unit}</small>}
         </span>
-        {spark && spark.length > 1 && <Sparkline values={spark} color={accent} height={28} />}
+        {spark && spark.length > 1 && <Sparkline values={spark} color={accent} height={26} />}
       </div>
     </Panel>
   );
@@ -136,12 +130,12 @@ export const Sparkline = ({ values, color, height = 40 }: { values: number[]; co
     <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height }}>
       <defs>
         <linearGradient id={`g${id}`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity="0.35" />
+          <stop offset="0" stopColor={color} stopOpacity="0.18" />
           <stop offset="1" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${d} L${w},${height} L0,${height} Z`} fill={`url(#g${id})`} />
-      <path d={d} fill="none" stroke={color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <path d={d} fill="none" stroke={color} strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 };
@@ -183,40 +177,26 @@ export const TrendChart = ({
   const y = (v: number) => height - 6 - ((v - min) / span) * (height - 14);
   const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const fLine = [last, ...forecast].map((v, i) => `${i ? "L" : "M"}${x(n - 1 + i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const bandTop = [last, ...forecast].map((v, i) => `${x(n - 1 + i).toFixed(1)},${y(v + span * 0.08 * i / horizon).toFixed(1)}`);
-  const bandBot = [last, ...forecast]
-    .map((v, i) => `${x(n - 1 + i).toFixed(1)},${y(v - span * 0.08 * i / horizon).toFixed(1)}`)
-    .reverse();
   return (
-    <div style={{ position: "relative" }}>
+    <div>
       <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ width: "100%", height, display: "block" }}>
         <defs>
           <linearGradient id={`a${id}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor={color} stopOpacity="0.45" />
+            <stop offset="0" stopColor={color} stopOpacity="0.2" />
             <stop offset="1" stopColor={color} stopOpacity="0" />
           </linearGradient>
-          <filter id={`f${id}`} x="-10%" y="-50%" width="120%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="b" />
-            <feMerge>
-              <feMergeNode in="b" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
         {[0.25, 0.5, 0.75].map((g) => (
-          <line key={g} x1="0" x2={w} y1={height * g} y2={height * g} stroke="rgba(120,180,255,0.08)" />
+          <line key={g} x1="0" x2={w} y1={height * g} y2={height * g} stroke="rgba(255,255,255,0.05)" vectorEffect="non-scaling-stroke" />
         ))}
-        <line x1={x(n - 1)} x2={x(n - 1)} y1="0" y2={height} stroke="rgba(255,255,255,0.25)" strokeDasharray="2 4" />
+        <line x1={x(n - 1)} x2={x(n - 1)} y1="0" y2={height} stroke="rgba(255,255,255,0.15)" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
         <path d={`${line} L${x(n - 1)},${height} L0,${height} Z`} fill={`url(#a${id})`} />
-        <path d={line} fill="none" stroke={color} strokeWidth="2" filter={`url(#f${id})`} vectorEffect="non-scaling-stroke" />
-        <polygon points={[...bandTop, ...bandBot].join(" ")} fill={color} opacity="0.12" />
-        <path d={fLine} fill="none" stroke={color} strokeWidth="2" strokeDasharray="5 5" opacity="0.8" vectorEffect="non-scaling-stroke" />
-        <circle cx={x(n - 1)} cy={y(last)} r="4" fill="#fff" filter={`url(#f${id})`}>
-          <animate attributeName="r" values="3;6;3" dur="1.6s" repeatCount="indefinite" />
-        </circle>
+        <path d={line} fill="none" stroke={color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path d={fLine} fill="none" stroke={color} strokeWidth="1.5" strokeDasharray="4 4" opacity="0.6" vectorEffect="non-scaling-stroke" />
       </svg>
-      <div style={{ position: "absolute", right: 4, top: 0, fontFamily: "var(--sat-mono)", fontSize: 10, color: NEON.dim }}>
-        FORECAST ▸ {fmt(forecast[forecast.length - 1] ?? last, 1)} {unit}
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: NEON.dim, marginTop: 4 }}>
+        <span>Last {fmt(last, 1)} {unit}</span>
+        <span>Forecast {fmt(forecast[forecast.length - 1] ?? last, 1)} {unit}</span>
       </div>
     </div>
   );
@@ -230,7 +210,7 @@ export interface DonutSlice {
 
 export const NeonDonut = ({
   slices,
-  size = 170,
+  size = 140,
   centerLabel,
 }: {
   slices: DonutSlice[];
@@ -239,13 +219,13 @@ export const NeonDonut = ({
 }) => {
   const total = slices.reduce((s, x) => s + x.value, 0);
   const animatedTotal = useAnimatedNumber(total);
-  const r = size / 2 - 14;
+  const r = size / 2 - 10;
   const c = 2 * Math.PI * r;
   let acc = 0;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="14" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="12" />
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
           {slices.map((s) => {
             const len = total ? (s.value / total) * c : 0;
@@ -258,38 +238,28 @@ export const NeonDonut = ({
                 fill="none"
                 stroke={s.color}
                 strokeWidth="12"
-                strokeDasharray={`${Math.max(0, len - 3)} ${c}`}
+                strokeDasharray={`${Math.max(0, len - 2)} ${c}`}
                 strokeDashoffset={-acc}
-                style={{ filter: `drop-shadow(0 0 6px ${s.color})`, transition: "all 0.8s ease" }}
+                style={{ transition: "all 0.6s ease" }}
               />
             );
             acc += len;
             return el;
           })}
         </g>
-        <circle cx={size / 2} cy={size / 2} r={r - 18} fill="none" stroke="rgba(47,216,255,0.25)" strokeDasharray="2 6">
-          <animateTransform
-            attributeName="transform"
-            type="rotate"
-            from={`0 ${size / 2} ${size / 2}`}
-            to={`360 ${size / 2} ${size / 2}`}
-            dur="20s"
-            repeatCount="indefinite"
-          />
-        </circle>
-        <text x="50%" y="48%" textAnchor="middle" fill="#fff" fontFamily="var(--sat-mono)" fontSize="24" fontWeight="700">
+        <text x="50%" y="50%" textAnchor="middle" fill={NEON.text} fontSize="22" fontWeight="600">
           {fmt(animatedTotal, 0)}
         </text>
-        <text x="50%" y="62%" textAnchor="middle" fill={NEON.dim} fontFamily="var(--sat-mono)" fontSize="9" letterSpacing="2">
-          {centerLabel?.toUpperCase()}
+        <text x="50%" y="64%" textAnchor="middle" fill={NEON.dim} fontSize="11">
+          {centerLabel}
         </text>
       </svg>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 120, flex: 1 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1 }}>
         {slices.map((s) => (
-          <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
-            <span className="dot" style={{ background: s.color, color: s.color }} />
-            <span style={{ flex: 1, color: NEON.dim }}>{s.label}</span>
-            <span style={{ fontFamily: "var(--sat-mono)", color: "#fff" }}>{fmt(s.value, 0)}</span>
+          <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, minWidth: 0 }}>
+            <span className="dot" style={{ background: s.color }} />
+            <span style={{ flex: 1, color: NEON.dim, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.label}</span>
+            <span style={{ color: NEON.text, fontVariantNumeric: "tabular-nums" }}>{fmt(s.value, 0)}</span>
           </div>
         ))}
       </div>
@@ -319,49 +289,19 @@ export const RadialGauge = ({
   const r = size / 2 - 12;
   const arc = Math.PI * 1.5;
   const c = r * arc;
-  const ticks = Array.from({ length: 31 }, (_, i) => i / 30);
   const cx = size / 2;
   const cy = size / 2;
   return (
-    <svg width="100%" viewBox={`0 0 ${size} ${size * 0.86}`} style={{ maxWidth: size * 1.4 }}>
+    <svg role="img" aria-label={label} width="100%" viewBox={`0 0 ${size} ${size * 0.86}`} style={{ maxWidth: size * 1.4, display: "block", margin: "0 auto" }}>
       <g transform={`rotate(135 ${cx} ${cy})`}>
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="9" strokeDasharray={`${c} ${2 * Math.PI * r}`} strokeLinecap="round" />
-        <circle
-          cx={cx}
-          cy={cy}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeDasharray={`${c * frac} ${2 * Math.PI * r}`}
-          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
-        />
-        {ticks.map((t) => {
-          const a = t * arc;
-          const r1 = r - 10;
-          const r2 = Math.round(t * 30) % 5 === 0 ? r - 16 : r - 13;
-          return (
-            <line
-              key={t}
-              x1={cx + Math.cos(a) * r1}
-              y1={cy + Math.sin(a) * r1}
-              x2={cx + Math.cos(a) * r2}
-              y2={cy + Math.sin(a) * r2}
-              stroke={t <= frac ? color : "rgba(255,255,255,0.15)"}
-              strokeWidth="1"
-            />
-          );
-        })}
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="8" strokeDasharray={`${c} ${2 * Math.PI * r}`} strokeLinecap="round" />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * frac} ${2 * Math.PI * r}`} />
       </g>
-      <text x={cx} y={cy + 4} textAnchor="middle" fill="#fff" fontFamily="var(--sat-mono)" fontWeight="700" fontSize="22">
+      <text x={cx} y={cy + 4} textAnchor="middle" fill={NEON.text} fontWeight="600" fontSize="22">
         {fmt(v, 1)}
       </text>
-      <text x={cx} y={cy + 20} textAnchor="middle" fill={NEON.dim} fontFamily="var(--sat-mono)" fontSize="9">
+      <text x={cx} y={cy + 20} textAnchor="middle" fill={NEON.dim} fontSize="10">
         {unit}
-      </text>
-      <text x={cx} y={size * 0.84} textAnchor="middle" fill={NEON.dim} fontFamily="var(--sat-mono)" fontSize="9" letterSpacing="1.5">
-        {label.toUpperCase()}
       </text>
     </svg>
   );
@@ -392,15 +332,16 @@ export const Chips = <T extends string>({
   </div>
 );
 
-export const QueryStatus = ({ isLoading, error, demo }: { isLoading: boolean; error: string | null; demo: boolean }) => {
+/** Shown in a tile header only when there is something to say: loading or an error. */
+export const QueryStatus = ({ isLoading, error }: { isLoading: boolean; error: string | null; demo?: boolean }) => {
   if (error)
     return (
       <span className="sat-error" title={error}>
         ⚠ {error}
       </span>
     );
-  if (isLoading) return <span className="sat-status">▮ querying grail…</span>;
-  return <span className="sat-status">{demo ? "◆ simulated" : "● grail"}</span>;
+  if (isLoading) return <span className="sat-status">Loading…</span>;
+  return null;
 };
 
 export const Clock = () => {
@@ -410,7 +351,7 @@ export const Clock = () => {
     return () => window.clearInterval(id);
   }, []);
   return (
-    <span style={{ fontFamily: "var(--sat-mono)", fontSize: 12, color: NEON.dim, letterSpacing: "0.1em" }}>
+    <span className="sat-status" style={{ fontVariantNumeric: "tabular-nums" }}>
       {now.toISOString().slice(0, 19).replace("T", " ")} UTC
     </span>
   );

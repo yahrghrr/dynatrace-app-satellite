@@ -3,7 +3,7 @@
   "environmentUrl": "https://rha75589.apps.dynatrace.com/",
   "app": {
     "name": "Satellite Ops",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "description": "3D mission control for NMS satellite terminals, with demo and live modes",
     "id": "my.satellite.ops",
     "scopes": [

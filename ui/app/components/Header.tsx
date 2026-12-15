@@ -4,6 +4,7 @@ import { AppHeader } from "@dynatrace/strato-components/layouts";
 import { Switch } from "@dynatrace/strato-components/forms";
 import { TIMEFRAMES, useAppState, type Timeframe } from "../state/AppState";
 import { Chips } from "../viz/Neon";
+import { AutoCycle } from "./AutoCycle";
 
 const NAV = [
   { to: "/", label: "Mission Control" },
@@ -11,6 +12,8 @@ const NAV = [
   { to: "/hub", label: "Hub & Chassis" },
   { to: "/infrastructure", label: "Infrastructure" },
 ];
+
+const ROUTES = NAV.map((n) => n.to);
 
 export const Header = () => {
   const { pathname } = useLocation();
@@ -27,6 +30,8 @@ export const Header = () => {
       </AppHeader.Navigation>
       <AppHeader.ActionItems>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <AutoCycle routes={ROUTES} />
+          <span className="sat-header-sep" />
           <Chips<Timeframe>
             options={TIMEFRAMES.map((t) => ({ value: t.value, label: t.label }))}
             value={timeframe}
